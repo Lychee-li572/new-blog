@@ -12,7 +12,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, markRaw, onUnmounted } from "vue"
+import { ref } from "vue"
 import { MilkdownProvider, Milkdown, useEditor } from "@milkdown/vue"
 import { Editor, rootCtx, defaultValueCtx } from "@milkdown/kit/core"
 import { nord } from "@milkdown/theme-nord"
@@ -20,6 +20,7 @@ import { commonmark } from "@milkdown/kit/preset/commonmark"
 import { gfm } from "@milkdown/kit/preset/gfm"
 import { listener, listenerCtx } from "@milkdown/kit/plugin/listener"
 import { upload, uploadConfig } from "@milkdown/kit/plugin/upload"
+import { Decoration } from "@milkdown/prose/view"
 import { uploadImage } from "@/composables/useImageUpload"
 
 const props = defineProps<{
@@ -35,7 +36,6 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLDivElement | null>(null)
 const isEmpty = ref(true)
-let editorRef: Editor | null = null
 
 const { loading } = useEditor((root: HTMLDivElement) => {
   const editor = Editor.make()
@@ -53,7 +53,7 @@ const { loading } = useEditor((root: HTMLDivElement) => {
             const { url } = await uploadImage(file as File)
             const node = schema.nodes.image.createAndFill({
               src: url,
-              alt: file.name,
+              alt: file.name || "image",
             })
             if (!node) throw new Error("创建图片节点失败")
             return node
@@ -63,6 +63,13 @@ const { loading } = useEditor((root: HTMLDivElement) => {
           } finally {
             emit("imageUploading", false)
           }
+        },
+        enableHtmlFileUploader: false,
+        uploadWidgetFactory: (pos, spec) => {
+          const widgetDOM = document.createElement("span")
+          widgetDOM.textContent = "上传中..."
+          widgetDOM.style.cssText = "font-size: 14px; color: var(--text-secondary); padding: 4px 0;"
+          return Decoration.widget(pos, widgetDOM, spec)
         },
       })
 
@@ -80,16 +87,7 @@ const { loading } = useEditor((root: HTMLDivElement) => {
   return editor
 })
 
-// Keep a reference for cleanup
-watch(loading, (isLoading) => {
-  if (!isLoading) {
-    editorRef = null // Milkdown handles editor lifecycle internally
-  }
-})
-
-onUnmounted(() => {
-  // Cleanup is handled by MilkdownProvider's internal teardown
-})
+// Editor lifecycle is handled internally by MilkdownProvider
 </script>
 
 <style scoped>
