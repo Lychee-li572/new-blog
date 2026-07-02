@@ -56,7 +56,7 @@ watch(loading, (isLoading) => {
   if (!editor) return
 
   editor.action((ctx) => {
-    ctx.set(uploadConfig, {
+    ctx.set(uploadConfig.key, {
       uploader: async (files, schema) => {
         const file = files[0]
         if (!file) throw new Error("未选择文件")
@@ -87,7 +87,7 @@ watch(loading, (isLoading) => {
       },
     })
 
-    ctx.get(listenerCtx).onMarkdownUpdated((_ctx, markdown) => {
+    ctx.get(listenerCtx).markdownUpdated((_ctx, markdown) => {
       isEmpty.value = markdown.trim().length === 0
       emit("update:modelValue", markdown)
     })
