@@ -3,9 +3,7 @@
     <div v-if="loading" class="editor-loading">
       <span>加载编辑器...</span>
     </div>
-    <template v-else>
-      <Milkdown />
-    </template>
+    <Milkdown v-show="!loading" />
   </div>
 </template>
 
