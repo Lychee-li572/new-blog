@@ -33,6 +33,11 @@ const isEmpty = ref(true)
 
 const { loading } = useEditor((root: HTMLDivElement) => {
   return Editor.make()
+    .config(nord)
+    .use(commonmark)
+    .use(gfm)
+    .use(listener)
+    .use(upload)
     .config((ctx) => {
       ctx.set(rootCtx, root)
       ctx.set(defaultValueCtx, props.modelValue)
@@ -72,11 +77,6 @@ const { loading } = useEditor((root: HTMLDivElement) => {
         emit("update:modelValue", markdown)
       })
     })
-    .config(nord)
-    .use(commonmark)
-    .use(gfm)
-    .use(listener)
-    .use(upload)
 })
 </script>
 
