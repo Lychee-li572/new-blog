@@ -30,7 +30,7 @@
       </div>
       <div>
         <label class="block text-xs mb-1" style="color: var(--text-secondary)">正文（Markdown）</label>
-        <textarea v-model="form.content" required rows="16" class="w-full px-3 py-2 rounded-lg text-sm" style="background: var(--bg-base); border: 1px solid var(--border); color: var(--text-primary); resize: vertical; font-family: monospace" />
+        <MilkdownEditor v-model="form.content" />
       </div>
       <div class="flex items-center justify-between">
         <label class="flex items-center gap-2 text-sm" style="color: var(--text-secondary)">
@@ -51,6 +51,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from "vue"
 import { useAdmin } from "@/composables/useAdmin"
+import MilkdownEditor from "./MilkdownEditor.vue"
 
 const props = defineProps<{
   post?: { id: string; slug: string; title: string; summary: string; content: string; category: string; tags: string[]; published: boolean }
