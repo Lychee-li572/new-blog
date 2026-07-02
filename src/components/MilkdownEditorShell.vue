@@ -55,42 +55,42 @@ watch(loading, (isLoading) => {
   const editor = getEditor()
   if (!editor) return
 
-  const ctx = editor.ctx
+  editor.action((ctx) => {
+    ctx.set(uploadConfig, {
+      uploader: async (files, schema) => {
+        const file = files[0]
+        if (!file) throw new Error("未选择文件")
 
-  ctx.set(uploadConfig, {
-    uploader: async (files, schema) => {
-      const file = files[0]
-      if (!file) throw new Error("未选择文件")
+        emit("imageUploading", true)
+        try {
+          const { url } = await uploadImage(file as File)
+          const node = schema.nodes.image.createAndFill({
+            src: url,
+            alt: file.name || "image",
+          })
+          if (!node) throw new Error("创建图片节点失败")
+          return node
+        } catch (err: any) {
+          emit("imageError", err.message || "图片上传失败")
+          throw err
+        } finally {
+          emit("imageUploading", false)
+        }
+      },
+      enableHtmlFileUploader: false,
+      uploadWidgetFactory: (pos, spec) => {
+        const widgetDOM = document.createElement("span")
+        widgetDOM.textContent = "上传中..."
+        widgetDOM.style.cssText =
+          "font-size: 14px; color: var(--text-secondary); padding: 4px 0;"
+        return Decoration.widget(pos, widgetDOM, spec)
+      },
+    })
 
-      emit("imageUploading", true)
-      try {
-        const { url } = await uploadImage(file as File)
-        const node = schema.nodes.image.createAndFill({
-          src: url,
-          alt: file.name || "image",
-        })
-        if (!node) throw new Error("创建图片节点失败")
-        return node
-      } catch (err: any) {
-        emit("imageError", err.message || "图片上传失败")
-        throw err
-      } finally {
-        emit("imageUploading", false)
-      }
-    },
-    enableHtmlFileUploader: false,
-    uploadWidgetFactory: (pos, spec) => {
-      const widgetDOM = document.createElement("span")
-      widgetDOM.textContent = "上传中..."
-      widgetDOM.style.cssText =
-        "font-size: 14px; color: var(--text-secondary); padding: 4px 0;"
-      return Decoration.widget(pos, widgetDOM, spec)
-    },
-  })
-
-  ctx.get(listenerCtx).onMarkdownUpdated((_ctx, markdown) => {
-    isEmpty.value = markdown.trim().length === 0
-    emit("update:modelValue", markdown)
+    ctx.get(listenerCtx).onMarkdownUpdated((_ctx, markdown) => {
+      isEmpty.value = markdown.trim().length === 0
+      emit("update:modelValue", markdown)
+    })
   })
 })
 </script>
