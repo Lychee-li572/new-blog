@@ -54,7 +54,7 @@
 
 <script setup lang="ts">
 import { ref, markRaw, onMounted } from "vue"
-import { Grid2X2, Blocks, Snake } from "@lucide/vue"
+import { Grid2X2, Blocks, Worm } from "@lucide/vue"
 import { useGameLeaderboard } from "../composables/useGameLeaderboard"
 
 interface GameItem {
@@ -81,7 +81,7 @@ const games: GameItem[] = [
     slug: "snake",
     title: "贪吃蛇",
     description: "经典贪吃蛇，吃红点长身体，金色加倍分，撞墙撞自己结束。",
-    icon: markRaw(Snake),
+    icon: markRaw(Worm),
   },
 ]
 
