@@ -77,7 +77,7 @@ begin
 
   select count(*) into existing_count
   from public.game_leaderboard
-  where game_slug = p_game_slug;
+  where public.game_leaderboard.game_slug = p_game_slug;
 
   if existing_count = 0 then
     insert into public.game_leaderboard (game_slug, rank, username, score)
@@ -94,7 +94,7 @@ begin
   end if;
 
   with all_scores as (
-    select username, score from public.game_leaderboard where game_slug = p_game_slug
+    select username, score from public.game_leaderboard gl where gl.game_slug = p_game_slug
     union all
     select trimmed_username, p_score
   ),
