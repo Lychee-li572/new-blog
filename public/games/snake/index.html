@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>贪吃蛇</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+<div class="page-wrapper">
+  <!-- 左栏：排行榜 -->
+  <aside class="leaderboard">
+    <div class="leaderboard-header">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E8973E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5C7 4 7 7 7 7"/>
+        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5C17 4 17 7 17 7"/>
+        <path d="M4 22h16"/><path d="M10 22V12a5 5 0 0 1 10 0v10"/>
+        <path d="M8 22V9a4 4 0 0 1 8 0v13"/>
+        <line x1="12" y1="9" x2="12" y2="12"/>
+      </svg>
+      排行榜 Top 3
+    </div>
+    <div class="leaderboard-body">
+      <div class="lb-row lb-row--gold"><span class="lb-rank">🥇</span><span class="lb-name">小天才</span><span class="lb-score">2,850</span></div>
+      <div class="lb-row"><span class="lb-rank">🥈</span><span class="lb-name">贪吃达人</span><span class="lb-score">1,920</span></div>
+      <div class="lb-row"><span class="lb-rank">🥉</span><span class="lb-name">蛇王小白</span><span class="lb-score">1,340</span></div>
+    </div>
+  </aside>
+
+  <!-- 中栏：游戏棋盘 -->
+  <section class="game-center">
+    <div class="game-board-wrap">
+      <canvas id="game-canvas" width="400" height="400"></canvas>
+      <div id="game-over-overlay" class="game-overlay hidden">
+        <div class="game-overlay__title">游戏结束</div>
+        <div class="game-overlay__score" id="overlay-score">得分: 0</div>
+        <button class="btn btn--primary" id="btn-restart-overlay">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+          </svg>
+          重开
+        </button>
+      </div>
+      <div class="grass-decor"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn--outline" id="btn-pause">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#E8973E"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        <span id="btn-pause-label">暂停</span>
+      </button>
+      <button class="btn btn--primary" id="btn-restart">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        重开
+      </button>
+    </div>
+  </section>
+
+  <!-- 右栏：状态面板 -->
+  <aside class="stats">
+    <div class="stat-card">
+      <div class="stat-card__header">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+        </svg>
+        <span class="stat-card__label">方向</span>
+      </div>
+      <div class="stat-card__value" id="stat-direction" style="font-size:20px">右</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card__header">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#E8973E"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span class="stat-card__label">得分</span>
+      </div>
+      <div class="stat-card__value stat-card__value--accent" id="stat-score">0</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card__header">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7A6B5D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0z"/>
+          <path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/>
+        </svg>
+        <span class="stat-card__label">长度</span>
+      </div>
+      <div class="stat-card__value" id="stat-length">3</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card__header">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7A6B5D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+        </svg>
+        <span class="stat-card__label">速度</span>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:4px">
+        <span class="stat-card__value" id="stat-speed">1</span>
+        <span class="stat-card__unit">/ 10</span>
+      </div>
+      <div class="speed-bar-wrap">
+        <div class="speed-bar-fill" id="speed-bar" style="width:10%"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script src="./src/input.js"></script>
+<script src="./src/engine.js"></script>
+<script src="./src/renderer.js"></script>
+<script>
+(function () {
+  var canvas = document.getElementById('game-canvas');
+  var overlay = document.getElementById('game-over-overlay');
+  var overlayScore = document.getElementById('overlay-score');
+  var btnPause = document.getElementById('btn-pause');
+  var btnPauseLabel = document.getElementById('btn-pause-label');
+  var btnRestart = document.getElementById('btn-restart');
+  var btnRestartOverlay = document.getElementById('btn-restart-overlay');
+
+  var DIR_LABELS = { up: '上', down: '下', left: '左', right: '右' };
+
+  var engine = new GameEngine(20);
+  var input = new InputManager();
+  var renderer = new Renderer(canvas, engine);
+
+  /* ---- 输入 -> 引擎 ---- */
+  input.onDirection(function (dir) {
+    if (!engine.isPaused && !engine.isGameOver) engine.changeDirection(dir);
+  });
+  input.onSpeedBoost(function (active) {
+    if (!engine.isPaused && !engine.isGameOver) engine.setSpeedBoost(active);
+  });
+  input.attach();
+
+  /* ---- 引擎状态 -> UI 面板 ---- */
+  engine.onStateChange(function (st) {
+    document.getElementById('stat-direction').textContent = DIR_LABELS[st.direction] || st.direction;
+    document.getElementById('stat-score').textContent = st.score.toLocaleString();
+    document.getElementById('stat-length').textContent = st.length;
+    document.getElementById('stat-speed').textContent = st.speedLevel;
+    document.getElementById('speed-bar').style.width = (st.speedLevel * 10) + '%';
+
+    btnPauseLabel.textContent = st.isPaused ? '继续' : '暂停';
+  });
+
+  /* ---- 游戏结束 ---- */
+  renderer.onGameOver(function () {
+    renderer.drawGameOverOverlay();
+    overlay.classList.remove('hidden');
+    overlayScore.textContent = '得分: ' + engine.score.toLocaleString();
+    input.detach();
+
+    // postMessage 到父窗口
+    window.parent.postMessage({
+      type: 'game_over',
+      score: engine.score,
+      gameSlug: 'snake',
+    }, '*');
+  });
+
+  /* ---- 按钮事件 ---- */
+  function restart() {
+    overlay.classList.add('hidden');
+    renderer.stop();
+    engine.reset();
+    input.attach();
+    renderer.start();
+  }
+
+  btnPause.addEventListener('click', function () {
+    if (engine.isGameOver) return;
+    engine.togglePause();
+  });
+
+  btnRestart.addEventListener('click', restart);
+  btnRestartOverlay.addEventListener('click', restart);
+
+  /* ---- 启动 ---- */
+  renderer.start();
+})();
+</script>
+
+</body>
+</html>
