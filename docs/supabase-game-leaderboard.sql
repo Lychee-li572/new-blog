@@ -65,7 +65,7 @@ as $$
   order by gl.rank asc;
 $$;
 
--- 5. 提交成绩（含 snake 白名单）
+-- 5. 提交成绩（含 snake 白名单，支持排名顺延）
 create or replace function public.submit_game_score(
   p_game_slug text,
   p_score integer,
@@ -85,37 +85,29 @@ as $$
 declare
   trimmed_username text := trim(p_username);
   allowed_slugs text[] := array['2048', 'tetris', 'snake'];
-  current_rows record;
-  candidate record;
-  new_rank smallint := 1;
-  target_username text;
-  target_score integer;
+  existing_count integer;
 begin
   if trimmed_username is null or length(trimmed_username) = 0 then
     raise exception 'username is required';
   end if;
-
   if length(trimmed_username) > 16 then
     raise exception 'username is too long';
   end if;
-
   if p_score is null or p_score < 0 then
     raise exception 'score must be a non-negative integer';
   end if;
-
   if not exists (
-    select 1
-    from unnest(allowed_slugs) as s(slug)
-    where s.slug = p_game_slug
+    select 1 from unnest(allowed_slugs) s(slug) where s.slug = p_game_slug
   ) then
     raise exception 'unknown game slug %', p_game_slug;
   end if;
 
-  if not exists (
-    select 1
-    from public.game_leaderboard gl
-    where gl.game_slug = p_game_slug
-  ) then
+  select count(*) into existing_count
+  from public.game_leaderboard
+  where game_slug = p_game_slug;
+
+  -- 首次提交：以该成绩作为第1名，初始化第2、3名为空占位
+  if existing_count = 0 then
     insert into public.game_leaderboard (game_slug, rank, username, score)
     values
       (p_game_slug, 1, trimmed_username, p_score),
@@ -127,52 +119,27 @@ begin
     from public.game_leaderboard gl
     where gl.game_slug = p_game_slug
     order by gl.rank asc;
+    return;
   end if;
 
-  for current_rows in (
-    select gl.rank, gl.username, gl.score
-    from public.game_leaderboard gl
-    where gl.game_slug = p_game_slug
-    order by gl.rank asc
-  ) loop
-    if new_rank = 1 then
-      if p_score >= current_rows.score then
-        target_username := trimmed_username;
-        target_score := p_score;
-      else
-        target_username := current_rows.username;
-        target_score := current_rows.score;
-      end if;
-    else
-      if p_score >= current_rows.score and target_username <> trimmed_username and target_score > p_score then
-        target_username := trimmed_username;
-        target_score := p_score;
-      else
-        target_username := current_rows.username;
-        target_score := current_rows.score;
-      end if;
-    end if;
-
-    update public.game_leaderboard gl
-    set username = target_username,
-        score = target_score
-    where gl.game_slug = p_game_slug
-      and gl.rank = new_rank;
-
-    new_rank := new_rank + 1;
-  end loop;
-
-  if p_score < (
-    select min(gl.score)
-    from public.game_leaderboard gl
-    where gl.game_slug = p_game_slug
-  ) then
-    return query
-    select gl.game_slug, gl.rank, gl.username, gl.score, gl.created_at, gl.updated_at
-    from public.game_leaderboard gl
-    where gl.game_slug = p_game_slug
-    order by gl.rank asc;
-  end if;
+  -- 合并现有成绩 + 新成绩，降序排列取前3，逐rank更新
+  with all_scores as (
+    select username, score from public.game_leaderboard where game_slug = p_game_slug
+    union all
+    select trimmed_username, p_score
+  ),
+  ranked as (
+    select username, score,
+           row_number() over (order by score desc) as new_rank
+    from all_scores
+  ),
+  top3 as (
+    select new_rank, username, score from ranked where new_rank <= 3
+  )
+  update public.game_leaderboard gl
+  set username = t.username, score = t.score
+  from top3 t
+  where gl.game_slug = p_game_slug and gl.rank = t.new_rank;
 
   return query
   select gl.game_slug, gl.rank, gl.username, gl.score, gl.created_at, gl.updated_at
