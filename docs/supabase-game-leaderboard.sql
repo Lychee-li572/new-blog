@@ -1,7 +1,7 @@
--- 贪吃蛇游戏排行榜 — Supabase SQL
--- 在 Supabase SQL Editor 中运行此脚本
+-- 贪吃蛇排行榜修复 SQL
+-- 在 Supabase SQL Editor 中逐段选中运行
 
--- 1. 创建排行榜表（如果尚未创建）
+-- Step 1: 建表（如果 2048/tetris 已建过可跳过）
 create table if not exists public.game_leaderboard (
   id uuid primary key default gen_random_uuid(),
   game_slug text not null,
@@ -13,23 +13,7 @@ create table if not exists public.game_leaderboard (
   unique (game_slug, rank)
 );
 
-comment on table public.game_leaderboard is '每个游戏只保存前三名成绩';
-
--- 2. updated_at 触发器
-create or replace function public.update_updated_at_column()
-returns trigger as $$
-begin
-  new.updated_at = now();
-  return new;
-end;
-$$ language plpgsql;
-
-drop trigger if exists trg_game_leaderboard_updated_at on public.game_leaderboard;
-create trigger trg_game_leaderboard_updated_at
-before update on public.game_leaderboard
-for each row execute function public.update_updated_at_column();
-
--- 3. RLS
+-- Step 2: RLS（如果已设置可跳过）
 alter table public.game_leaderboard enable row level security;
 
 drop policy if exists "public read game leaderboard" on public.game_leaderboard;
@@ -38,7 +22,7 @@ on public.game_leaderboard
 for select
 using (true);
 
--- 4. 查询前三名
+-- Step 3: 查询函数（如果已有可跳过）
 create or replace function public.get_game_top_scores(p_game_slug text)
 returns table (
   game_slug text,
@@ -48,24 +32,15 @@ returns table (
   created_at timestamptz,
   updated_at timestamptz
 )
-language sql
-stable
-security definer
-set search_path = public
+language sql stable security definer set search_path = public
 as $$
-  select
-    gl.game_slug,
-    gl.rank,
-    gl.username,
-    gl.score,
-    gl.created_at,
-    gl.updated_at
+  select gl.game_slug, gl.rank, gl.username, gl.score, gl.created_at, gl.updated_at
   from public.game_leaderboard gl
   where gl.game_slug = p_game_slug
   order by gl.rank asc;
 $$;
 
--- 5. 提交成绩（含 snake 白名单，支持排名顺延）
+-- Step 4: 提交成绩函数（核心修复：加入 snake 白名单 + 排名顺延）
 create or replace function public.submit_game_score(
   p_game_slug text,
   p_score integer,
@@ -78,9 +53,7 @@ create or replace function public.submit_game_score(
   created_at timestamptz,
   updated_at timestamptz
 )
-language plpgsql
-security definer
-set search_path = public
+language plpgsql security definer set search_path = public
 as $$
 declare
   trimmed_username text := trim(p_username);
@@ -106,14 +79,12 @@ begin
   from public.game_leaderboard
   where game_slug = p_game_slug;
 
-  -- 首次提交：以该成绩作为第1名，初始化第2、3名为空占位
   if existing_count = 0 then
     insert into public.game_leaderboard (game_slug, rank, username, score)
     values
       (p_game_slug, 1, trimmed_username, p_score),
-      (p_game_slug, 2, '—', 0),
-      (p_game_slug, 3, '—', 0);
-
+      (p_game_slug, 2, '-', 0),
+      (p_game_slug, 3, '-', 0);
     return query
     select gl.game_slug, gl.rank, gl.username, gl.score, gl.created_at, gl.updated_at
     from public.game_leaderboard gl
@@ -122,7 +93,6 @@ begin
     return;
   end if;
 
-  -- 合并现有成绩 + 新成绩，降序排列取前3，逐rank更新
   with all_scores as (
     select username, score from public.game_leaderboard where game_slug = p_game_slug
     union all
