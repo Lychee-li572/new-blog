@@ -1,3 +1,7 @@
+-- 贪吃蛇游戏排行榜 — Supabase SQL
+-- 在 Supabase SQL Editor 中运行此脚本
+
+-- 1. 创建排行榜表（如果尚未创建）
 create table if not exists public.game_leaderboard (
   id uuid primary key default gen_random_uuid(),
   game_slug text not null,
@@ -11,6 +15,7 @@ create table if not exists public.game_leaderboard (
 
 comment on table public.game_leaderboard is '每个游戏只保存前三名成绩';
 
+-- 2. updated_at 触发器
 create or replace function public.update_updated_at_column()
 returns trigger as $$
 begin
@@ -24,6 +29,7 @@ create trigger trg_game_leaderboard_updated_at
 before update on public.game_leaderboard
 for each row execute function public.update_updated_at_column();
 
+-- 3. RLS
 alter table public.game_leaderboard enable row level security;
 
 drop policy if exists "public read game leaderboard" on public.game_leaderboard;
@@ -32,6 +38,7 @@ on public.game_leaderboard
 for select
 using (true);
 
+-- 4. 查询前三名
 create or replace function public.get_game_top_scores(p_game_slug text)
 returns table (
   game_slug text,
@@ -58,6 +65,7 @@ as $$
   order by gl.rank asc;
 $$;
 
+-- 5. 提交成绩（含 snake 白名单）
 create or replace function public.submit_game_score(
   p_game_slug text,
   p_score integer,
@@ -76,11 +84,12 @@ set search_path = public
 as $$
 declare
   trimmed_username text := trim(p_username);
-  allowed_slugs text[] := array['2048', 'tetris'];
-  min_existing integer;
-  candidates jsonb;
-  final_rows record;
-  r smallint := 1;
+  allowed_slugs text[] := array['2048', 'tetris', 'snake'];
+  current_rows record;
+  candidate record;
+  new_rank smallint := 1;
+  target_username text;
+  target_score integer;
 begin
   if trimmed_username is null or length(trimmed_username) = 0 then
     raise exception 'username is required';
@@ -120,62 +129,50 @@ begin
     order by gl.rank asc;
   end if;
 
-  select coalesce(min(gl.score), 0)
-  into min_existing
-  from public.game_leaderboard gl
-  where gl.game_slug = p_game_slug;
+  for current_rows in (
+    select gl.rank, gl.username, gl.score
+    from public.game_leaderboard gl
+    where gl.game_slug = p_game_slug
+    order by gl.rank asc
+  ) loop
+    if new_rank = 1 then
+      if p_score >= current_rows.score then
+        target_username := trimmed_username;
+        target_score := p_score;
+      else
+        target_username := current_rows.username;
+        target_score := current_rows.score;
+      end if;
+    else
+      if p_score >= current_rows.score and target_username <> trimmed_username and target_score > p_score then
+        target_username := trimmed_username;
+        target_score := p_score;
+      else
+        target_username := current_rows.username;
+        target_score := current_rows.score;
+      end if;
+    end if;
 
-  if p_score <= min_existing and (select count(*) from public.game_leaderboard gl where gl.game_slug = p_game_slug and gl.score > 0) >= 3 then
+    update public.game_leaderboard gl
+    set username = target_username,
+        score = target_score
+    where gl.game_slug = p_game_slug
+      and gl.rank = new_rank;
+
+    new_rank := new_rank + 1;
+  end loop;
+
+  if p_score < (
+    select min(gl.score)
+    from public.game_leaderboard gl
+    where gl.game_slug = p_game_slug
+  ) then
     return query
     select gl.game_slug, gl.rank, gl.username, gl.score, gl.created_at, gl.updated_at
     from public.game_leaderboard gl
     where gl.game_slug = p_game_slug
     order by gl.rank asc;
   end if;
-
-  select coalesce(jsonb_agg(
-    jsonb_build_object('username', t.username, 'score', t.score, 'created_at', t.created_at, 'updated_at', t.updated_at)
-    order by t.score desc, t.created_at asc
-  ), '[]'::jsonb)
-  into candidates
-  from (
-    select gl.username, gl.score, gl.created_at, gl.updated_at
-    from public.game_leaderboard gl
-    where gl.game_slug = p_game_slug and gl.score > 0
-    union all
-    select trimmed_username, p_score, now(), now()
-  ) t;
-
-  select coalesce(jsonb_agg(elem order by idx), '[]'::jsonb)
-  into candidates
-  from (
-    select elem, idx
-    from jsonb_array_elements(candidates) with ordinality as t(elem, idx)
-    where idx <= 3
-  ) sub;
-
-  delete from public.game_leaderboard gl
-  where gl.game_slug = p_game_slug;
-
-  for final_rows in (
-    select
-      (elem ->> 'username')::text as username,
-      (elem ->> 'score')::integer as score,
-      (elem ->> 'created_at')::timestamptz as created_at,
-      (elem ->> 'updated_at')::timestamptz as updated_at
-    from jsonb_array_elements(candidates) with ordinality as a(elem, idx)
-    order by a.idx
-  ) loop
-    insert into public.game_leaderboard (game_slug, rank, username, score, created_at, updated_at)
-    values (p_game_slug, r, final_rows.username, final_rows.score, final_rows.created_at, final_rows.updated_at);
-    r := r + 1;
-  end loop;
-
-  while r <= 3 loop
-    insert into public.game_leaderboard (game_slug, rank, username, score)
-    values (p_game_slug, r, '—', 0);
-    r := r + 1;
-  end loop;
 
   return query
   select gl.game_slug, gl.rank, gl.username, gl.score, gl.created_at, gl.updated_at
@@ -184,8 +181,3 @@ begin
   order by gl.rank asc;
 end;
 $$;
-
-revoke all on function public.get_game_top_scores(text) from public;
-revoke all on function public.submit_game_score(text, integer, text) from public;
-grant execute on function public.get_game_top_scores(text) to anon, authenticated;
-grant execute on function public.submit_game_score(text, integer, text) to anon, authenticated;

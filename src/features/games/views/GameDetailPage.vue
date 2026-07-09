@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-[1200px] mx-auto px-6 py-10">
+  <div class="max-w-[1300px] mx-auto px-4 py-6">
     <div class="mb-6 flex items-center gap-3">
       <router-link
         to="/games"
@@ -92,7 +92,7 @@
           :src="src"
           :title="title"
           class="block w-full"
-          style="height: min(80vh, 900px); border: 0"
+          style="height: min(90vh, 1000px); border: 0"
           allow="fullscreen"
         />
         <div v-else class="p-10 text-center" style="color: var(--text-secondary)">未找到游戏入口</div>

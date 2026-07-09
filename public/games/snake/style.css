@@ -46,60 +46,6 @@ body {
   align-items: flex-start;
 }
 
-/* Left: Leaderboard */
-.leaderboard {
-  width: 200px;
-  flex-shrink: 0;
-  background: var(--snake-surface);
-  border-radius: var(--snake-radius-lg);
-  box-shadow: var(--snake-shadow-md);
-  overflow: hidden;
-}
-.leaderboard-header {
-  background: linear-gradient(135deg, #FFF3CD 0%, #D4EDDA 100%);
-  padding: 14px 16px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  font-weight: 600;
-}
-.leaderboard-body {
-  padding: 12px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.lb-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-radius: var(--snake-radius-md);
-}
-.lb-row--gold { background: #FFF8E1; }
-.lb-rank {
-  font-size: 20px;
-  line-height: 1;
-  width: 28px;
-  text-align: center;
-}
-.lb-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--snake-text);
-}
-.lb-score {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--snake-primary);
-}
-
 /* Center: Game */
 .game-center {
   flex: 1;
@@ -257,8 +203,8 @@ body {
 /* Responsive */
 @media (max-width: 768px) {
   .page-wrapper { flex-direction: column; align-items: center; }
-  .leaderboard, .stats { width: 100%; max-width: 400px; }
+  .stats { width: 100%; max-width: 400px; }
 }
 @media (max-width: 480px) {
-  #game-canvas { width: 300px; height: 300px; }
+  #game-canvas { width: 380px; height: 380px; }
 }
