@@ -25,6 +25,16 @@
         <p class="mt-2 text-sm" style="color: var(--text-secondary)">输入文本或链接，一键生成二维码，支持下载和复制。</p>
         <div class="mt-4 text-sm font-medium" style="color: var(--accent-primary)">打开工具</div>
       </router-link>
+
+      <router-link
+        to="/toolbox/bead-pattern"
+        class="card group block rounded-xl border p-5 no-underline"
+        style="border-color: var(--border)"
+      >
+        <div class="text-base font-semibold" style="color: var(--text-primary)">拼豆图纸生成器</div>
+        <p class="mt-2 text-sm" style="color: var(--text-secondary)">上传图片生成拼豆图纸，支持查看色号、下载和分板打印。</p>
+        <div class="mt-4 text-sm font-medium" style="color: var(--accent-primary)">打开工具</div>
+      </router-link>
     </div>
   </section>
 </template>

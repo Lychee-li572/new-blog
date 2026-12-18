@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "/((?!api/|games/).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|games/|toolbox-assets/).*)", "destination": "/index.html" }
   ]
 }
