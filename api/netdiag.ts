@@ -1,52 +1,26 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
-import { createHash } from "node:crypto"
-import { Client } from "ssh2"
+import net from "node:net"
 
-async function sshProbe() {
-  const started = Date.now()
-  const events: string[] = []
-  const host = process.env.BLOG_DB_HOST!
-  const fingerprint = process.env.BLOG_DB_FINGERPRINT!
-  const privateKey = Buffer.from(process.env.BLOG_DB_KEY!, "base64").toString()
+async function probe(host: string, port: number) {
   return await new Promise<Record<string, unknown>>((resolve) => {
-    const client = new Client()
+    const started = Date.now()
+    const sock = net.connect({ host, port })
     let done = false
     const finish = (value: Record<string, unknown>) => {
       if (done) return
       done = true
-      try { client.end() } catch {}
-      resolve({ ...value, ms: Date.now() - started, events })
+      sock.destroy()
+      resolve({ ...value, ms: Date.now() - started })
     }
-    const timer = setTimeout(() => finish({ ok: false, error: "probe_timeout" }), 18000)
-    client.on("banner", () => events.push("banner"))
-    client.on("ready", () => {
-      events.push("ready")
-      client.exec("blog-db", (error, stream) => {
-        if (error) return finish({ ok: false, error: error.message })
-        events.push("exec")
-        clearTimeout(timer)
-        finish({ ok: true })
-      })
-    })
-    client.on("error", (error) => {
-      events.push("error")
-      clearTimeout(timer)
-      finish({ ok: false, error: error.message })
-    })
-    try {
-      client.connect({
-        host, port: 22, username: "blogauth", privateKey, readyTimeout: 15000,
-        algorithms: { serverHostKey: ["ssh-ed25519"] },
-        hostVerifier: (key: Buffer) => createHash("sha256").update(key).digest("base64") === fingerprint,
-      })
-    } catch (error) {
-      finish({ ok: false, error: error instanceof Error ? error.message : "config" })
-    }
+    sock.setTimeout(5000, () => finish({ ok: false, error: "timeout" }))
+    sock.once("connect", () => finish({ ok: true }))
+    sock.once("error", (error: NodeJS.ErrnoException) => finish({ ok: false, error: error.code || error.message }))
   })
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store")
-  const result = await sshProbe()
-  res.status(200).json({ region: process.env.VERCEL_REGION, ...result })
+  const host = "1.15.238.15"
+  const [p22, p80] = await Promise.all([probe(host, 22), probe(host, 80)])
+  res.status(200).json({ region: process.env.VERCEL_REGION, p22, p80 })
 }
