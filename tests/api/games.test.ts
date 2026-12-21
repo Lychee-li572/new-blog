@@ -27,8 +27,13 @@ describe("游戏排行榜接口封装", () => {
   })
 
   it("批量获取最高分", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({ scores: { "2048": 4440, tetris: 40210, snake: 150 } })))
+    const fetchMock = vi.fn().mockResolvedValue(response({ scores: { "2048": 4440, tetris: 40210, snake: 150 } }))
+    vi.stubGlobal("fetch", fetchMock)
     expect(await fetchGameHighestScores()).toEqual({ "2048": 4440, tetris: 40210, snake: 150 })
+    expect(fetchMock).toHaveBeenCalledWith("/api/games", {
+      cache: "no-store",
+      credentials: "same-origin",
+    })
   })
 
   it("提交成绩使用 JSON 与游戏请求头", async () => {

@@ -23,7 +23,7 @@ export async function fetchGameLeaderboard(gameSlug: string): Promise<GameLeader
 }
 
 export async function fetchGameHighestScores(): Promise<Record<string, number>> {
-  const result = await requestJson<{ scores: Record<string, number> }>("/api/games/scores")
+  const result = await requestJson<{ scores: Record<string, number> }>("/api/games")
   return result.scores
 }
 
