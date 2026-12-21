@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client"
-import { readToken, session } from "../../server/auth"
-import { database } from "../../server/database"
-import { backendEnabled } from "../../server/runtime"
+import { readToken, session } from "./auth"
+import { database } from "./database"
+import { backendEnabled } from "./runtime"
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
 const MAX_SIZE = 10 * 1024 * 1024
@@ -54,5 +54,3 @@ export function uploadHandler(connect = database) {
     }
   }
 }
-
-export default uploadHandler()

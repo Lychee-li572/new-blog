@@ -8,7 +8,7 @@ const blob = vi.hoisted(() => ({
 }))
 vi.mock("@vercel/blob/client", () => blob)
 
-import { uploadHandler } from "../../api/admin/images"
+import { uploadHandler } from "../../server/upload-handler"
 
 describe("管理员图片上传授权接口", () => {
   beforeEach(() => {

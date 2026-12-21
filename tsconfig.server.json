@@ -4,5 +4,5 @@
     "types": ["node"], "strict": true, "esModuleInterop": true,
     "skipLibCheck": true, "noEmit": true
   },
-  "include": ["api/**/*.ts", "server/**/*.ts"]
+  "include": ["server/**/*.ts"]
 }

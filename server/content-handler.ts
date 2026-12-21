@@ -42,9 +42,7 @@ export function contentHandler(resource: Resource, admin: boolean, connect = dat
       return res.status(method === "POST" ? 201 : 200).json(result)
     } catch (error) {
       if (error instanceof RequestError) return fail(error.status, error.message)
-      console.error("[content]", resource, method, error instanceof Error ? error.message : "unknown",
-        JSON.stringify({ region: process.env.VERCEL_REGION, host: process.env.BLOG_DB_HOST, db: process.env.BLOG_DB_NAME,
-          keyLen: process.env.BLOG_DB_KEY?.length ?? 0, fpLen: process.env.BLOG_DB_FINGERPRINT?.length ?? 0 }))
+      console.error("[content]", resource, method, error instanceof Error ? error.message : "unknown")
       const code = (error as { code?: string }).code
       if (code === "23505") return fail(409, "already_exists")
       if (code === "23503") return fail(409, "in_use")

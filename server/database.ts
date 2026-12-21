@@ -46,12 +46,9 @@ class PgSocket extends Duplex {
         // the server turns Nagle/delayed-ACK handshake exchanges into ~9s+.
         const socket = new Socket()
         socket.setNoDelay(true)
-        socket.on("connect", () => console.error("[db_socket_connect]", host))
-        socket.on("error", (error: Error) => console.error("[db_socket_error]", error.message))
         socket.connect({ host, port: 22 })
         this.ssh.connect({
           sock: socket, host, username: "blogauth", privateKey, readyTimeout: 15000,
-          debug: (message: string) => console.error("[ssh]", message),
           algorithms: { serverHostKey: ["ssh-ed25519"] },
           hostVerifier: (key: Buffer) => createHash("sha256").update(key).digest("base64") === fingerprint,
         })
@@ -73,6 +70,17 @@ class PgSocket extends Duplex {
     this.ssh.destroy()
     done(error)
   }
+}
+
+export function createLocalPool(databaseName: string) {
+  const pool = new Pool({
+    user: "blogauth", database: databaseName,
+    host: process.env.BLOG_DB_SOCKET_DIR || "/var/run/postgresql",
+    max: 4, idleTimeoutMillis: 25000, connectionTimeoutMillis: 5000,
+    query_timeout: 7000, maxLifetimeSeconds: 240,
+  })
+  pool.on("error", (error) => console.error("[db] idle client error", error.message))
+  return pool
 }
 
 let pool: Pool | undefined

@@ -12,7 +12,8 @@
         "build:blog-preview": "node scripts/build-blog-preview.mjs",
         "check:server": "tsc -p tsconfig.server.json",
         "dev": "vite --port 3001",
-        "test": "vitest run"
+        "test": "vitest run",
+        "build:api": "node scripts/build-api.mjs"
     },
     "keywords": [],
     "author": "",

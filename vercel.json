@@ -1,20 +1,12 @@
 {
   "rewrites": [
     {
-      "source": "/server-probe",
-      "destination": "http://1.15.238.15/"
+      "source": "/api/:path*",
+      "destination": "https://1.15.238.15/api/:path*"
     },
     {
       "source": "/((?!api/|games/|toolbox-assets/).*)",
       "destination": "/index.html"
     }
-  ],
-  "functions": {
-    "api/**/*.ts": {
-      "regions": [
-        "sin1"
-      ],
-      "maxDuration": 30
-    }
-  }
+  ]
 }
