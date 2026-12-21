@@ -12,15 +12,25 @@ async function probe(host: string, port: number) {
       sock.destroy()
       resolve({ ...value, ms: Date.now() - started })
     }
-    sock.setTimeout(5000, () => finish({ ok: false, error: "timeout" }))
+    sock.setTimeout(4000, () => finish({ ok: false, error: "timeout" }))
     sock.once("connect", () => finish({ ok: true }))
     sock.once("error", (error: NodeJS.ErrnoException) => finish({ ok: false, error: error.code || error.message }))
   })
 }
 
+async function external() {
+  const started = Date.now()
+  try {
+    const r = await fetch("https://api.ipify.org?format=json", { signal: AbortSignal.timeout(4000) })
+    return { ok: r.ok, status: r.status, text: (await r.text()).slice(0, 120), ms: Date.now() - started }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "fetch", ms: Date.now() - started }
+  }
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store")
   const host = "1.15.238.15"
-  const [p22, p80] = await Promise.all([probe(host, 22), probe(host, 80)])
-  res.status(200).json({ region: process.env.VERCEL_REGION, p22, p80 })
+  const [p22, p80, ext] = await Promise.all([probe(host, 22), probe(host, 80), external()])
+  res.status(200).json({ region: process.env.VERCEL_REGION, p22, p80, ext })
 }
