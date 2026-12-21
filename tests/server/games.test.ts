@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { Pool } from "pg"
 import type { VercelRequest, VercelResponse } from "@vercel/node"
-import { batchScoresHandler, leaderboardHandler, scoreSubmitHandler } from "../../server/game-handler"
+import { batchScoresHandler, gamesRouteHandler, leaderboardHandler, scoreSubmitHandler } from "../../server/game-handler"
 
 const host = process.env.BLOG_TEST_SOCKET
 describe.runIf(host?.startsWith("/"))("游戏排行榜接口", () => {
@@ -121,6 +121,21 @@ describe.runIf(host?.startsWith("/"))("游戏排行榜接口", () => {
     expect((await call(submit, { method: "POST", query: { slug: "snake" }, body: { username: "ok", score: 1 }, headers: { "x-blog-game": "" } })).status).toBe(403)
     expect((await call(submit, { method: "POST", query: { slug: "snake" }, body: { username: "ok", score: 1 }, headers: { "content-type": "text/plain" } })).status).toBe(415)
     expect((await call(submit, { method: "POST", query: { slug: "snake" }, body: { username: "ok", score: 1, extra: 1 } })).status).toBe(400)
+  })
+
+  it("统一 /api/games 路由分发批量、查询和提交", async () => {
+    const route = gamesRouteHandler(() => db)
+    expect((await call(route, { method: "GET" })).data.scores.snake).toBe(150)
+    expect((await call(route, { method: "GET", query: { slug: "snake" } })).data.rows).toHaveLength(3)
+    const submitted = await call(route, {
+      method: "POST",
+      body: { gameSlug: "snake", username: "Router", score: 1 },
+    })
+    expect(submitted.status).toBe(200)
+    expect(submitted.data.rows).toHaveLength(3)
+    expect((await call(route, { method: "GET", query: { bad: "1" } })).status).toBe(400)
+    expect((await call(route, { method: "POST", body: { gameSlug: "snake", username: "ok", score: 1, extra: 1 } })).status).toBe(400)
+    expect((await call(route, { method: "DELETE" })).status).toBe(405)
   })
 
   it("生产环境启用新接口，无密钥或预览禁用时返回 404", async () => {

@@ -82,3 +82,35 @@ export function scoreSubmitHandler(connect = database) {
     }
   }
 }
+
+export function gamesRouteHandler(connect = database) {
+  const batch = batchScoresHandler(connect)
+  const board = leaderboardHandler(connect)
+  const submit = scoreSubmitHandler(connect)
+  return async function (req: VercelRequest, res: VercelResponse) {
+    res.setHeader("Cache-Control", "private, no-store")
+    res.setHeader("X-Content-Type-Options", "nosniff")
+    const fail = (status: number, error: string) => res.status(status).json({ error })
+    if (!backendEnabled()) return fail(404, "not_found")
+    if (req.method === "GET") {
+      const keys = Object.keys(req.query ?? {})
+      if (keys.length === 0) return batch(req, res)
+      if (keys.length === 1 && keys[0] === "slug" && typeof req.query.slug === "string") return board(req, res)
+      return fail(400, "invalid_request")
+    }
+    if (req.method === "POST") {
+      if (Object.keys(req.query ?? {}).length) return fail(400, "invalid_request")
+      const body = req.body
+      if (body && typeof body === "object" && !Array.isArray(body) &&
+          Object.keys(body).some(key => !["gameSlug", "username", "score"].includes(key)))
+        return fail(400, "invalid_request")
+      req.query = { slug: body?.gameSlug }
+      req.body = body && typeof body === "object" && !Array.isArray(body)
+        ? { username: body.username, score: body.score }
+        : body
+      return submit(req, res)
+    }
+    res.setHeader("Allow", "GET, POST")
+    return fail(405, "method_not_allowed")
+  }
+}

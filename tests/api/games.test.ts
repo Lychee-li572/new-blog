@@ -20,7 +20,7 @@ describe("游戏排行榜接口封装", () => {
     vi.stubGlobal("fetch", fetchMock)
 
     expect(await fetchGameLeaderboard("中文 游戏")).toEqual(rows)
-    expect(fetchMock).toHaveBeenCalledWith("/api/games/%E4%B8%AD%E6%96%87%20%E6%B8%B8%E6%88%8F/leaderboard", {
+    expect(fetchMock).toHaveBeenCalledWith("/api/games?slug=%E4%B8%AD%E6%96%87%20%E6%B8%B8%E6%88%8F", {
       cache: "no-store",
       credentials: "same-origin",
     })
@@ -39,7 +39,7 @@ describe("游戏排行榜接口封装", () => {
     const result = await submitGameScore({ gameSlug: "snake", username: "Bob", score: 200 })
 
     expect(result).toEqual(rows)
-    expect(fetchMock).toHaveBeenCalledWith("/api/games/snake/scores", {
+    expect(fetchMock).toHaveBeenCalledWith("/api/games", {
       method: "POST",
       cache: "no-store",
       credentials: "same-origin",
@@ -47,7 +47,7 @@ describe("游戏排行榜接口封装", () => {
         "Content-Type": "application/json",
         "X-Blog-Game": "1",
       },
-      body: JSON.stringify({ username: "Bob", score: 200 }),
+      body: JSON.stringify({ gameSlug: "snake", username: "Bob", score: 200 }),
     })
   })
 

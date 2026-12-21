@@ -17,7 +17,7 @@ export interface SubmitGameScorePayload {
 
 export async function fetchGameLeaderboard(gameSlug: string): Promise<GameLeaderboardRow[]> {
   const result = await requestJson<{ rows: GameLeaderboardRow[] }>(
-    `/api/games/${encodeURIComponent(gameSlug)}/leaderboard`,
+    `/api/games?slug=${encodeURIComponent(gameSlug)}`,
   )
   return result.rows
 }
@@ -29,8 +29,8 @@ export async function fetchGameHighestScores(): Promise<Record<string, number>> 
 
 export async function submitGameScore(payload: SubmitGameScorePayload): Promise<GameLeaderboardRow[]> {
   const result = await gameRequest<{ rows: GameLeaderboardRow[] }>(
-    `/api/games/${encodeURIComponent(payload.gameSlug)}/scores`,
-    { username: payload.username, score: payload.score },
+    "/api/games",
+    payload,
   )
   return result.rows
 }
