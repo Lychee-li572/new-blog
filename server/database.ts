@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto"
+import { Socket } from "node:net"
 import { Duplex } from "node:stream"
 import { Pool } from "pg"
 import { Client, type ClientChannel } from "ssh2"
@@ -41,8 +42,13 @@ class PgSocket extends Duplex {
     queueMicrotask(() => {
       if (this.destroyed) return
       try {
+        // Disable Nagle before the SSH handshake: Vercel's high-latency path to
+        // the server turns Nagle/delayed-ACK handshake exchanges into ~9s+.
+        const socket = new Socket()
+        socket.setNoDelay(true)
+        socket.connect({ host, port: 22 })
         this.ssh.connect({
-          host, username: "blogauth", privateKey, readyTimeout: 9000,
+          sock: socket, host, username: "blogauth", privateKey, readyTimeout: 15000,
           algorithms: { serverHostKey: ["ssh-ed25519"] },
           hostVerifier: (key: Buffer) => createHash("sha256").update(key).digest("base64") === fingerprint,
         })
@@ -79,7 +85,7 @@ export function database() {
   pool = new Pool({
     user: "blogauth", database: databaseName || "blog_preview", application_name: "new_blog_auth",
     ssl: false, stream: () => new PgSocket({ host, fingerprint, privateKey: Buffer.from(privateKey, "base64").toString() }),
-    max: 2, idleTimeoutMillis: 25000, connectionTimeoutMillis: 12000,
+    max: 2, idleTimeoutMillis: 25000, connectionTimeoutMillis: 20000,
     query_timeout: 7000, maxLifetimeSeconds: 240,
   })
   pool.on("error", () => console.warn("Idle database connection closed"))
