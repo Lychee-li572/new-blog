@@ -18,11 +18,11 @@ async function probe(host: string, port: number) {
   })
 }
 
-async function external() {
+async function check(url: string) {
   const started = Date.now()
   try {
-    const r = await fetch("https://api.ipify.org?format=json", { signal: AbortSignal.timeout(4000) })
-    return { ok: r.ok, status: r.status, text: (await r.text()).slice(0, 120), ms: Date.now() - started }
+    const r = await fetch(url, { signal: AbortSignal.timeout(4000) })
+    return { ok: r.ok, status: r.status, ms: Date.now() - started }
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "fetch", ms: Date.now() - started }
   }
@@ -31,6 +31,11 @@ async function external() {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store")
   const host = "1.15.238.15"
-  const [p22, p80, ext] = await Promise.all([probe(host, 22), probe(host, 80), external()])
-  res.status(200).json({ region: process.env.VERCEL_REGION, p22, p80, ext })
+  const [ipify, baidu, qq, p22, p80, p14393] = await Promise.all([
+    check("https://api.ipify.org?format=json"),
+    check("https://www.baidu.com/"),
+    check("https://www.qq.com/"),
+    probe(host, 22), probe(host, 80), probe(host, 14393),
+  ])
+  res.status(200).json({ region: process.env.VERCEL_REGION, ipify, baidu, qq, p22, p80, p14393 })
 }
