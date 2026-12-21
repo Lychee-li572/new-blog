@@ -51,6 +51,7 @@ class PgSocket extends Duplex {
         socket.connect({ host, port: 22 })
         this.ssh.connect({
           sock: socket, host, username: "blogauth", privateKey, readyTimeout: 15000,
+          debug: (message: string) => console.error("[ssh]", message),
           algorithms: { serverHostKey: ["ssh-ed25519"] },
           hostVerifier: (key: Buffer) => createHash("sha256").update(key).digest("base64") === fingerprint,
         })
