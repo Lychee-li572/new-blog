@@ -8,7 +8,7 @@
   "functions": {
     "api/**/*.ts": {
       "regions": [
-        "hkg1"
+        "sin1"
       ],
       "maxDuration": 30
     }
