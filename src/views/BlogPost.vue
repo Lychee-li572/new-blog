@@ -39,7 +39,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue"
 import { useRoute } from "vue-router"
-import { isApiMode } from "@/api/config"
 import { usePosts } from "@/composables/usePosts"
 import { useTheme } from "@/composables/useTheme"
 import { extractTOC } from "@/utils/markdown"
@@ -60,10 +59,6 @@ async function loadArticle() {
   await loadPosts()
   if (!slug) {
     notFound.value = true
-    return
-  }
-  if (!isApiMode()) {
-    notFound.value = !posts.value.some((p) => p.slug === slug)
     return
   }
   detailLoading.value = true

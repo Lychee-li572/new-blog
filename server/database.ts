@@ -69,10 +69,15 @@ class PgSocket extends Duplex {
 let pool: Pool | undefined
 export function database() {
   if (pool) return pool
-  const { BLOG_DB_HOST: host, BLOG_DB_FINGERPRINT: fingerprint, BLOG_DB_KEY: privateKey } = process.env
+  const {
+    BLOG_DB_HOST: host,
+    BLOG_DB_FINGERPRINT: fingerprint,
+    BLOG_DB_KEY: privateKey,
+    BLOG_DB_NAME: databaseName,
+  } = process.env
   if (!host || !fingerprint || !privateKey) throw new Error("Missing database configuration")
   pool = new Pool({
-    user: "blogauth", database: "blog_preview", application_name: "new_blog_auth",
+    user: "blogauth", database: databaseName || "blog_preview", application_name: "new_blog_auth",
     ssl: false, stream: () => new PgSocket({ host, fingerprint, privateKey: Buffer.from(privateKey, "base64").toString() }),
     max: 2, idleTimeoutMillis: 25000, connectionTimeoutMillis: 12000,
     query_timeout: 7000, maxLifetimeSeconds: 240,

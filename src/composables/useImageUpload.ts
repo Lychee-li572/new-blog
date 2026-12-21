@@ -1,11 +1,10 @@
 /**
  * 图片上传 composable
  *
- * 流程：文件类型/大小校验 → canvas 压缩 → Supabase Storage 上传 → 返回公开 URL
+ * 流程：文件类型/大小校验 → canvas 压缩 → Vercel Blob 客户端直传 → 返回公开 URL
  */
 
-import { isApiMode } from "@/api/config"
-import { supabase } from "@/utils/supabase"
+import { upload } from "@vercel/blob/client"
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
 const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
@@ -41,7 +40,7 @@ export function compressImage(file: File): Promise<Blob> {
       let { width, height } = img
 
       if (width > MAX_WIDTH) {
-        height = Math.round(height * (MAX_WIDTH / width))
+        height = Math.round((height * MAX_WIDTH) / width)
         width = MAX_WIDTH
       }
 
@@ -73,65 +72,37 @@ export function compressImage(file: File): Promise<Blob> {
 }
 
 /**
- * 上传图片到 Supabase Storage，返回公开 URL
+ * 上传图片到 Vercel Blob，返回公开 URL
  */
 export async function uploadImage(
   file: File,
   signal?: AbortSignal,
 ): Promise<UploadResult> {
-  if (isApiMode()) {
-    throw new Error("独立预览暂未接入图片上传，请继续使用现有图片地址")
-  }
-
-  // 文件类型校验
   if (!ALLOWED_TYPES.includes(file.type)) {
     throw new Error(`不支持的文件格式: ${file.type}，仅支持 JPG/PNG/WebP/GIF`)
   }
 
-  // 文件大小校验
   if (file.size > MAX_FILE_SIZE) {
     throw new Error("图片大小不能超过 10MB")
   }
 
-  // 客户端压缩
   const compressed = await compressImage(file)
-
-  // 构造路径并上传
   const path = generateStoragePath(file)
   const uploadFile = new File([compressed], file.name, {
     type: compressed.type || file.type,
   })
 
-  const { error } = await supabase.storage
-    .from("blog-images")
-    .upload(path, uploadFile, {
-      cacheControl: "31536000",
-      upsert: false,
-      ...(signal ? { signal } : {}),
+  try {
+    const blob = await upload(path, uploadFile, {
+      access: "public",
+      handleUploadUrl: "/api/admin/images",
+      headers: { "X-Blog-Admin": "1" },
+      contentType: uploadFile.type || file.type,
+      ...(signal ? { abortSignal: signal } : {}),
     })
-
-  if (error) {
-    // 自动重试一次
-    const { error: retryError } = await supabase.storage
-      .from("blog-images")
-      .upload(path, uploadFile, {
-        cacheControl: "31536000",
-        upsert: false,
-      })
-
-    if (retryError) {
-      throw new Error(
-        retryError.message === "The resource already exists"
-          ? "图片上传失败：文件已存在"
-          : `图片上传失败: ${retryError.message}`,
-      )
-    }
+    return { url: blob.url, path: blob.pathname }
+  } catch (error: any) {
+    if (error?.name === "AbortError") throw error
+    throw new Error(`图片上传失败: ${error?.message || "请稍后重试"}`)
   }
-
-  // 获取公开 URL
-  const { data: urlData } = supabase.storage
-    .from("blog-images")
-    .getPublicUrl(path)
-
-  return { url: urlData.publicUrl, path }
 }

@@ -1,5 +1,4 @@
 import { ref, computed } from "vue"
-import { isApiMode } from "@/api/config"
 import { adminRequest, ApiError, apiErrorMessage } from "@/api/client"
 import {
   createAdminPost,
@@ -15,7 +14,6 @@ import {
   type TaxonomyItem,
   type TaxonomyKind,
 } from "@/api/content"
-import { supabase } from "@/utils/supabase"
 
 export interface AdminLoginResult {
   ok: boolean
@@ -75,150 +73,79 @@ async function apiAdminCall<T>(run: () => Promise<T>): Promise<T> {
 
 export function useAdmin() {
   async function login(email: string, password: string): Promise<AdminLoginResult> {
-    if (isApiMode()) {
-      try {
-        const result = await adminRequest<{ user: AdminUser }>("/api/auth/login", "POST", {
-          email,
-          password,
-        })
-        currentUser.value = result.user
-        isAuthenticated.value = true
-        return { ok: true }
-      } catch (error) {
-        return { ok: false, message: apiErrorMessage(error) }
-      }
+    try {
+      const result = await adminRequest<{ user: AdminUser }>("/api/auth/login", "POST", {
+        email,
+        password,
+      })
+      currentUser.value = result.user
+      isAuthenticated.value = true
+      return { ok: true }
+    } catch (error) {
+      return { ok: false, message: apiErrorMessage(error) }
     }
-
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error || !data.session) {
-      return { ok: false, message: "登录失败，请检查邮箱和密码" }
-    }
-    isAuthenticated.value = true
-    return { ok: true }
   }
 
   async function logout() {
-    if (isApiMode()) {
-      try {
-        await adminRequest<void>("/api/auth/logout", "POST", {})
-      } catch {
-        // 退出时本地状态始终清除
-      }
-      currentUser.value = null
-      isAuthenticated.value = false
-      authNotice.value = ""
-      return
+    try {
+      await adminRequest<void>("/api/auth/logout", "POST", {})
+    } catch {
+      // 退出时本地状态始终清除
     }
-    await supabase.auth.signOut()
+    currentUser.value = null
     isAuthenticated.value = false
+    authNotice.value = ""
   }
 
   async function restoreSession() {
     authNotice.value = ""
-    if (isApiMode()) {
-      try {
-        const result = await adminRequest<{ user: AdminUser }>("/api/auth/session")
-        currentUser.value = result.user
-        isAuthenticated.value = true
-      } catch (error) {
-        currentUser.value = null
-        isAuthenticated.value = false
-        if (!(error instanceof ApiError && error.status === 401)) {
-          authNotice.value = apiErrorMessage(error)
-        }
+    try {
+      const result = await adminRequest<{ user: AdminUser }>("/api/auth/session")
+      currentUser.value = result.user
+      isAuthenticated.value = true
+    } catch (error) {
+      currentUser.value = null
+      isAuthenticated.value = false
+      if (!(error instanceof ApiError && error.status === 401)) {
+        authNotice.value = apiErrorMessage(error)
       }
-      return
     }
-    const { data } = await supabase.auth.getSession()
-    if (data.session) isAuthenticated.value = true
   }
 
   // 列表查询（不含 content，轻量）
   async function fetchPosts(publishedOnly = false) {
-    if (isApiMode()) {
-      return apiAdminCall(async () => {
-        const page = await fetchAdminPosts(publishedOnly)
-        return page.posts.map(normalizePost)
-      })
-    }
-
-    let query = supabase.from("posts").select("id, slug, title, summary, category, tags, read_time, published, created_at, updated_at").order("created_at", { ascending: false })
-    if (publishedOnly) query = query.eq("published", true)
-    const { data, error } = await query
-    if (error) throw error
-
-    // 单独查询 featured 状态，避免列不存在时整个查询失败
-    let featuredIds: Set<string> = new Set()
-    try {
-      const { data: featuredData } = await supabase.from("posts").select("id").eq("featured", true)
-      if (featuredData) featuredIds = new Set(featuredData.map((r: any) => r.id))
-    } catch {
-      // featured 列可能尚未添加，忽略错误
-    }
-
-    return (data ?? []).map((post: any) => ({
-      ...post,
-      featured: featuredIds.has(post.id),
-    }))
+    return apiAdminCall(async () => {
+      const page = await fetchAdminPosts(publishedOnly)
+      return page.posts.map(normalizePost)
+    })
   }
 
   // 单篇详情（含 content，用于编辑回显）
   async function fetchPost(id: string) {
-    if (isApiMode()) {
-      return apiAdminCall(async () => normalizePost(await fetchAdminPost(id)))
-    }
-    const { data, error } = await supabase.from("posts").select("*").eq("id", id).single()
-    if (error) throw error
-    return data
+    return apiAdminCall(async () => normalizePost(await fetchAdminPost(id)))
   }
 
   async function createPost(post: any) {
-    if (isApiMode()) {
-      return apiAdminCall(async () => normalizePost(await createAdminPost(pickPostFields(post))))
-    }
-    const { data, error } = await supabase.from("posts").insert(pickPostFields(post)).select().single()
-    if (error) throw error
-    return data
+    return apiAdminCall(async () => normalizePost(await createAdminPost(pickPostFields(post))))
   }
 
   async function updatePost(id: string, updates: any) {
-    if (isApiMode()) {
-      return apiAdminCall(async () =>
-        normalizePost(await updateAdminPost(id, pickPostFields(updates))),
-      )
-    }
-    const { data, error } = await supabase.from("posts").update(updates).eq("id", id).select().single()
-    if (error) throw error
-    return data
+    return apiAdminCall(async () =>
+      normalizePost(await updateAdminPost(id, pickPostFields(updates))),
+    )
   }
 
   async function deletePost(id: string) {
-    if (isApiMode()) {
-      return apiAdminCall(async () => {
-        await deleteAdminPost(id)
-      })
-    }
-    const { error } = await supabase.from("posts").delete().eq("id", id)
-    if (error) throw error
+    return apiAdminCall(async () => {
+      await deleteAdminPost(id)
+    })
   }
 
   // 设置或取消推荐文章
   async function setFeatured(postId: string, featured = true) {
-    if (isApiMode()) {
-      return apiAdminCall(async () =>
-        normalizePost(await updateAdminPost(postId, { featured })),
-      )
-    }
-    if (!featured) {
-      const { error } = await supabase.from("posts").update({ featured: false }).eq("id", postId)
-      if (error) throw error
-      return
-    }
-    // 先取消所有文章的推荐
-    await supabase.from("posts").update({ featured: false }).eq("featured", true)
-    // 再设置当前文章为推荐
-    const { error } = await supabase.from("posts").update({ featured: true }).eq("id", postId)
-    if (error) throw error
+    return apiAdminCall(async () =>
+      normalizePost(await updateAdminPost(postId, { featured })),
+    )
   }
 
   async function fetchTaxonomy(kind: TaxonomyKind): Promise<TaxonomyItem[]> {

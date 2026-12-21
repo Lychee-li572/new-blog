@@ -6,17 +6,16 @@
         <div class="flex items-center gap-3">
           <h1 class="text-2xl font-bold" style="font-family: var(--font-heading); color: var(--text-primary)">管理后台</h1>
           <span
-            v-if="apiMode"
             class="text-xs px-2 py-1 rounded-full"
             style="background: var(--accent-lighter); color: var(--accent-primary); font-family: var(--font-sans)"
           >
-            独立预览 · PostgreSQL
+            PostgreSQL · 自有服务器
           </span>
         </div>
         <button @click="handleLogout" class="px-4 py-2 rounded-lg text-sm cursor-pointer" style="background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-secondary)">退出登录</button>
       </div>
 
-      <div v-if="apiMode && !editing" class="flex gap-2 mb-6">
+      <div v-if="!editing" class="flex gap-2 mb-6">
         <button
           @click="switchTab('posts')"
           class="px-4 py-2 rounded-lg text-sm cursor-pointer border-none"
@@ -49,7 +48,7 @@
         @saved="onSaved"
         @cancel="editing = null"
       />
-      <AdminTaxonomy v-else-if="apiMode && activeTab === 'taxonomy'" />
+      <AdminTaxonomy v-else-if="activeTab === 'taxonomy'" />
       <AdminPostList v-else :posts="posts" :loading="loading" @create="startCreate" @edit="handleEdit" @delete="handleDelete" @feature="handleFeature" />
     </div>
   </div>
@@ -57,7 +56,6 @@
 
 <script setup lang="ts">
 import { ref, onMounted, watch } from "vue"
-import { isApiMode } from "@/api/config"
 import { ApiError, apiErrorMessage } from "@/api/client"
 import { useAdmin } from "@/composables/useAdmin"
 import AdminLogin from "@/views/AdminLogin.vue"
@@ -65,7 +63,6 @@ import AdminPostList from "@/components/AdminPostList.vue"
 import AdminPostEditor from "@/components/AdminPostEditor.vue"
 import AdminTaxonomy from "@/components/AdminTaxonomy.vue"
 
-const apiMode = isApiMode()
 const { isAuthenticated, authNotice, logout, restoreSession, fetchPosts, fetchPost, deletePost, setFeatured } = useAdmin()
 
 const posts = ref<any[]>([])

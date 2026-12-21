@@ -24,11 +24,15 @@ describe("管理员接口边界", () => {
     return res
   }
 
-  it("生产部署和没有密钥的预览均不连接数据库", async () => {
+  it("生产配置启用，没有密钥或预览密钥禁用时不连接数据库", async () => {
     vi.stubEnv("VERCEL_ENV", "production")
-    expect((await call({})).status).toHaveBeenCalledWith(404)
+    expect((await call({ body: { email: "a@example.com", password: "123" }, headers: { ...headers, "x-forwarded-for": "192.0.2.1" } })).status).toHaveBeenCalledWith(503)
+    expect(connect).toHaveBeenCalledOnce()
+    connect.mockClear()
     vi.stubEnv("VERCEL_ENV", "preview")
     vi.stubEnv("BLOG_DB_KEY", "disabled")
+    expect((await call({})).status).toHaveBeenCalledWith(404)
+    vi.stubEnv("BLOG_DB_KEY", "")
     expect((await call({})).status).toHaveBeenCalledWith(404)
     expect(connect).not.toHaveBeenCalled()
   })

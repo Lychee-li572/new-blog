@@ -9,14 +9,16 @@ const snapshot = execFileSync("python3", [fileURLToPath(new URL("read-posts.py",
   { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
 const local = process.env.BLOG_TEST_SOCKET
 if (local && !local.startsWith("/")) throw Error("Expected local socket")
-const db = local ? new Pool({ host: local, user: "blogauth", database: "blog_auth_test",
+const targetName = local ? "blog_auth_test" : (process.env.BLOG_DB_NAME || "blog_preview")
+if (!["blog_auth_test", "blog_preview", "blog"].includes(targetName)) throw Error("Unexpected target database")
+const db = local ? new Pool({ host: local, user: "blogauth", database: targetName,
   port: Number(process.env.BLOG_TEST_PORT || 5432) }) : database()
 
 const client = await db.connect()
 try {
   await client.query("BEGIN")
   const { rows: [target] } = await client.query("SELECT current_database() AS db, current_user AS app")
-  if (target.db !== (local ? "blog_auth_test" : "blog_preview") || target.app !== "blogauth")
+  if (target.db !== targetName || target.app !== "blogauth")
     throw Error("Unexpected target")
   await client.query("LOCK TABLE blog_content.posts, blog_content.categories, blog_content.tags, blog_content.post_tags IN SHARE ROW EXCLUSIVE MODE")
   // Never overwrite changes in the destination. Compare full rows, including microseconds.

@@ -1,14 +1,14 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
 import { cookie, login, logout, readToken, session } from "./auth"
 import { database } from "./database"
+import { backendEnabled } from "./runtime"
 
 export function handler(action: "login" | "logout" | "session", connect = database) {
   return async function (req: VercelRequest, res: VercelResponse) {
     res.setHeader("Cache-Control", "private, no-store")
     res.setHeader("X-Content-Type-Options", "nosniff")
     const fail = (code: number, error: string) => res.status(code).json({ error })
-    if (process.env.VERCEL_ENV !== "preview" || !process.env.BLOG_DB_KEY ||
-        process.env.BLOG_DB_KEY === "disabled") return fail(404, "not_found")
+    if (!backendEnabled()) return fail(404, "not_found")
 
     const method = action === "session" ? "GET" : "POST"
     if (req.method !== method) {
@@ -34,7 +34,7 @@ export function handler(action: "login" | "logout" | "session", connect = databa
         if (email.length > 254 || !/^[^@\s]+@[^@\s]+$/.test(email) ||
           !body.password || Buffer.byteLength(body.password) > 1024) return fail(400, "invalid_request")
         const ip = String(req.headers["x-vercel-forwarded-for"] || req.headers["x-forwarded-for"] ||
-          req.socket.remoteAddress || "unknown").split(",")[0].trim()
+          req.socket?.remoteAddress || "unknown").split(",")[0].trim()
         const result = await login(connect(), email, body.password, ip)
         if (result.status === 429) return fail(429, "rate_limited")
         if (result.status === 401) return fail(401, "invalid_credentials")

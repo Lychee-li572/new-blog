@@ -18,6 +18,10 @@ const errorMessages: Record<string, string> = {
   not_found: "目标不存在或已删除",
   service_unavailable: "服务暂时不可用，请稍后重试",
   network_error: "网络连接失败，请检查网络后重试",
+  unknown_game: "未知游戏",
+  username_required: "请输入昵称",
+  username_too_long: "昵称不能超过 16 个字符",
+  invalid_score: "成绩无效",
 }
 
 export function apiErrorMessage(error: unknown): string {
@@ -66,5 +70,16 @@ export function adminRequest<T>(
       "X-Blog-Admin": "1",
     },
     body: JSON.stringify(body ?? {}),
+  })
+}
+
+export function gameRequest<T>(path: string, body: unknown): Promise<T> {
+  return requestJson<T>(path, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Blog-Game": "1",
+    },
+    body: JSON.stringify(body),
   })
 }

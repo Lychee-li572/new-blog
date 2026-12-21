@@ -2,14 +2,14 @@ import type { VercelRequest, VercelResponse } from "@vercel/node"
 import { readToken, session } from "./auth"
 import { readContent, RequestError, writeContent, type Resource } from "./content"
 import { database } from "./database"
+import { backendEnabled } from "./runtime"
 
 export function contentHandler(resource: Resource, admin: boolean, connect = database) {
   return async function (req: VercelRequest, res: VercelResponse) {
     res.setHeader("Cache-Control", "private, no-store")
     res.setHeader("X-Content-Type-Options", "nosniff")
     const fail = (status: number, error: string) => res.status(status).json({ error })
-    if (process.env.VERCEL_ENV !== "preview" || !process.env.BLOG_DB_KEY ||
-        process.env.BLOG_DB_KEY === "disabled") return fail(404, "not_found")
+    if (!backendEnabled()) return fail(404, "not_found")
     const methods = admin ? ["GET","POST","PATCH","DELETE"] : ["GET"]
     const method = req.method || ""
     if (!methods.includes(method)) {

@@ -101,6 +101,8 @@ describe("前端 API 客户端", () => {
     expect(apiErrorMessage(new ApiError(409, "in_use"))).toContain("无法删除")
     expect(apiErrorMessage(new ApiError(503, "service_unavailable"))).toContain("暂时不可用")
     expect(apiErrorMessage(new ApiError(0, "network_error"))).toContain("网络")
+    expect(apiErrorMessage(new ApiError(400, "username_too_long"))).toContain("16")
+    expect(apiErrorMessage(new ApiError(400, "invalid_score"))).toBe("成绩无效")
     expect(apiErrorMessage(new Error("boom"))).toBe("操作失败，请稍后重试")
   })
 })

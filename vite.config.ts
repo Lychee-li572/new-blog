@@ -8,10 +8,6 @@ import { config } from "dotenv"
 // 加载 .env 到 process.env（插件在 Node 侧运行需要）
 config()
 
-// Vercel 预览环境使用新后端接口；生产环境保持 Supabase
-if (!process.env.VITE_BLOG_DATA_SOURCE && process.env.VERCEL_ENV === "preview") {
-  process.env.VITE_BLOG_DATA_SOURCE = "api"
-}
 
 // ==================== 图片列表生成插件 ====================
 

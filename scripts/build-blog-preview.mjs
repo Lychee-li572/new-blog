@@ -10,7 +10,10 @@ const web = mkdtempSync(join(tmpdir(), "new-blog-web-"))
 
 const readConfig = name => JSON.parse(readFileSync(join(root, name), "utf8"))
 const writeConfig = (name, value) => writeFileSync(join(stage, name), JSON.stringify(value, null, 2))
-const { pg, ssh2 } = readConfig("package.json").dependencies
+const dependencies = readConfig("package.json").dependencies
+const pg = dependencies.pg
+const ssh2 = dependencies.ssh2
+const blob = dependencies["@vercel/blob"]
 const runtime = readConfig("vercel.json").functions["api/**/*.ts"]
 
 function readEnvValues(file) {
@@ -52,8 +55,6 @@ try {
   const env = { ...process.env }
   delete env.VITE_SUPABASE_URL
   delete env.VITE_SUPABASE_ANON_KEY
-  delete env.VITE_BLOG_DATA_SOURCE
-  env.VITE_BLOG_DATA_SOURCE = "api"
   env.BLOG_SKIP_PHOTOS = "1"
 
   execFileSync(process.execPath, [
@@ -78,7 +79,7 @@ try {
     private: true,
     engines: { node: "24.x" },
     scripts: { build: "node -e \"require('fs').accessSync('dist/index.html')\"" },
-    dependencies: { pg, ssh2 },
+    dependencies: { pg, ssh2, "@vercel/blob": blob },
   })
   writeConfig("vercel.json", {
     framework: null,

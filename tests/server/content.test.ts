@@ -57,7 +57,10 @@ describe.runIf(host?.startsWith("/"))("文章与分类标签接口", () => {
     expect((await call("posts","GET",{published:"false"},{},false)).status).toBe(400)
     expect((await call("posts","GET",{limit:"101"})).status).toBe(400)
     vi.stubEnv("VERCEL_ENV", "production")
+    expect((await call("posts")).status).toBe(200)
+    vi.stubEnv("BLOG_DB_KEY", "disabled")
     expect((await call("posts")).status).toBe(404)
+    vi.stubEnv("BLOG_DB_KEY", "test")
     vi.stubEnv("VERCEL_ENV", "preview")
   })
 
