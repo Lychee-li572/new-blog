@@ -4,6 +4,7 @@
  * 流程：文件类型/大小校验 → canvas 压缩 → Supabase Storage 上传 → 返回公开 URL
  */
 
+import { isApiMode } from "@/api/config"
 import { supabase } from "@/utils/supabase"
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
@@ -78,6 +79,10 @@ export async function uploadImage(
   file: File,
   signal?: AbortSignal,
 ): Promise<UploadResult> {
+  if (isApiMode()) {
+    throw new Error("独立预览暂未接入图片上传，请继续使用现有图片地址")
+  }
+
   // 文件类型校验
   if (!ALLOWED_TYPES.includes(file.type)) {
     throw new Error(`不支持的文件格式: ${file.type}，仅支持 JPG/PNG/WebP/GIF`)

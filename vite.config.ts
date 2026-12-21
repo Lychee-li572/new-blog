@@ -2,11 +2,16 @@ import { defineConfig, type Plugin, type ViteDevServer } from "vite"
 import vue from "@vitejs/plugin-vue"
 import tailwindcss from "@tailwindcss/vite"
 import { resolve } from "path"
-import { writeFileSync, readFileSync } from "fs"
+import { existsSync, writeFileSync, readFileSync } from "fs"
 import { config } from "dotenv"
 
 // 加载 .env 到 process.env（插件在 Node 侧运行需要）
 config()
+
+// Vercel 预览环境使用新后端接口；生产环境保持 Supabase
+if (!process.env.VITE_BLOG_DATA_SOURCE && process.env.VERCEL_ENV === "preview") {
+  process.env.VITE_BLOG_DATA_SOURCE = "api"
+}
 
 // ==================== 图片列表生成插件 ====================
 
@@ -47,8 +52,12 @@ function photosPlugin(): Plugin {
   async function generate() {
     if (ran) return
     ran = true
+    if (process.env.BLOG_SKIP_PHOTOS === "1" && existsSync(OUTPUT)) return
 
     const cities = parseCityNames()
+    const existing: Record<string, string[]> = existsSync(OUTPUT)
+      ? JSON.parse(readFileSync(OUTPUT, "utf-8"))
+      : {}
     const result: Record<string, string[]> = {}
     const headers: Record<string, string> = {
       "User-Agent": "vite-photos-plugin",
@@ -63,7 +72,7 @@ function photosPlugin(): Plugin {
         const res = await fetch(url, { headers })
         if (!res.ok) {
           console.warn(`[photos] GitHub API ${res.status} for "${city}"`)
-          result[city] = []
+          result[city] = existing[city] ?? []
           continue
         }
         const files: GhFile[] = await res.json()
@@ -73,7 +82,7 @@ function photosPlugin(): Plugin {
         console.log(`[photos] ${city}: ${result[city].length} images`)
       } catch (e) {
         console.warn(`[photos] Failed to fetch "${city}":`, e)
-        result[city] = []
+        result[city] = existing[city] ?? []
       }
     }
 

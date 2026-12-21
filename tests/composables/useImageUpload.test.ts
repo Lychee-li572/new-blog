@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeAll } from "vitest"
+import { afterEach, describe, expect, it, vi, beforeAll } from "vitest"
 import { uploadImage } from "@/composables/useImageUpload"
 
 // Polyfill browser APIs that jsdom doesn't support
@@ -50,6 +50,16 @@ vi.mock("@/utils/supabase", () => ({
 describe("uploadImage", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it("独立预览接口模式下拒绝上传并提示", async () => {
+    vi.stubEnv("VITE_BLOG_DATA_SOURCE", "api")
+    const file = new File(["fake-image"], "test.jpg", { type: "image/jpeg" })
+    await expect(uploadImage(file)).rejects.toThrow("独立预览暂未接入图片上传")
+    expect(mockUpload).not.toHaveBeenCalled()
   })
 
   it("accepts valid image types", { timeout: 1000 }, async () => {

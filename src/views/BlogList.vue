@@ -10,6 +10,9 @@
     <div v-if="loading" class="text-center py-10 mt-10" style="color: var(--text-secondary)">
       加载中...
     </div>
+    <div v-else-if="error" class="text-center py-10 mt-10" role="alert" style="color: var(--text-secondary)">
+      {{ error }}
+    </div>
     <div
       v-else
       class="grid gap-5 mt-10"
@@ -23,7 +26,7 @@
         :class="`stagger-${Math.min(i + 1, 6)}`"
       />
     </div>
-    <p v-if="!loading && filtered.length === 0" class="text-center mt-10" style="color: var(--text-secondary)">
+    <p v-if="!loading && !error && filtered.length === 0" class="text-center mt-10" style="color: var(--text-secondary)">
       没有找到相关文章
     </p>
   </div>
@@ -35,7 +38,7 @@ import { usePosts } from "@/composables/usePosts"
 import BlogCard from "@/components/BlogCard.vue"
 import SearchBar from "@/components/SearchBar.vue"
 
-const { posts, loading, loadPosts } = usePosts()
+const { posts, loading, error, loadPosts } = usePosts()
 onMounted(() => loadPosts())
 
 const query = ref("")

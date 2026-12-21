@@ -135,6 +135,9 @@
       <div v-if="loading" class="text-center py-10" style="color: var(--text-secondary);">
         加载中...
       </div>
+      <div v-else-if="error" class="text-center py-10" role="alert" style="color: var(--text-secondary);">
+        {{ error }}
+      </div>
       <div
         v-else
         class="grid gap-5"
@@ -160,7 +163,7 @@ import photos from "@/features/map/data/photos.json"
 import BlogCard from "@/components/BlogCard.vue"
 import ScrollReveal from "@/components/ScrollReveal.vue"
 
-const { posts, featuredPost, loading, loadPosts } = usePosts()
+const { posts, featuredPost, loading, error, loadPosts } = usePosts()
 onMounted(() => loadPosts())
 
 const latestPost = computed(() => posts.value[0] ?? null)

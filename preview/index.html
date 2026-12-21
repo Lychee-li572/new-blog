@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>博客管理 · 内容预览</title>
+  <style>
+    * { box-sizing:border-box }
+    body { margin:0; display:grid; min-height:100svh; place-items:center; padding:24px; background:#f4f5f0; color:#172e29; font:16px/1.6 system-ui,sans-serif }
+    main { width:min(100%,420px); padding:clamp(24px,6vw,44px); border:1px solid #dce2da; border-radius:20px; background:white; box-shadow:0 20px 70px #1636260b }
+    small { color:#326856; font-weight:600; letter-spacing:.1em }
+    h1 { margin:12px 0 24px; font-size:28px }
+    label { display:block; margin:16px 0 5px; font-size:14px }
+    input,button { width:100%; padding:12px; border:1px solid #bbc9bf; border-radius:9px; font:inherit }
+    button { margin-top:24px; background:#205946; color:white; cursor:pointer; border:0 }
+    button:disabled { opacity:.65; cursor:wait }
+    :focus-visible { outline:3px solid #c8debb; outline-offset:2px }
+    p { margin:12px 0 0; font-size:14px; overflow-wrap:anywhere }
+    #notice { color:#994021 }
+    main:has(section:not([hidden])) { width:min(100%,760px) }
+    #posts { margin-top:24px }
+    details { padding:14px 0; border-top:1px solid #e7ebe5 }
+    summary { cursor:pointer; font-weight:600; overflow-wrap:anywhere }
+    pre { font:14px/1.8 system-ui,sans-serif; white-space:pre-wrap; overflow-wrap:anywhere; background:#f6f7f4; padding:16px; border-radius:8px }
+    #logout { width:auto; padding:8px 16px; font-size:14px }
+    footer { border-top:1px solid #e7ebe5; margin-top:24px; padding-top:16px; color:#586a63; font-size:13px }
+  </style>
+  <script defer src="/auth.js"></script>
+</head>
+<body>
+  <main>
+    <small>博客管理　/　独立预览</small>
+    <h1 id="title">正在检查登录状态</h1>
+    <form hidden>
+      <label for="email">管理员邮箱</label>
+      <input id="email" type="email" autocomplete="username" required maxlength="254">
+      <label for="password">密码</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button>登录</button>
+    </form>
+    <section hidden>
+      <p id="account"></p>
+      <p id="counts" role="status"></p>
+      <div id="posts"></div>
+      <button id="logout">退出登录</button>
+    </section>
+    <p role="status" id="notice"></p>
+    <footer>这里展示 PostgreSQL 中的只读快照。线上博客仍读写 Supabase。</footer>
+  </main>
+</body>
+</html>

@@ -7,25 +7,25 @@
       <div class="grid grid-cols-2 gap-4">
         <div>
           <label class="block text-xs mb-1" style="color: var(--text-secondary)">标题</label>
-          <input v-model="form.title" required class="w-full px-3 py-2 rounded-lg text-sm" style="background: var(--bg-base); border: 1px solid var(--border); color: var(--text-primary)" />
+          <input v-model="form.title" required data-testid="post-title" class="w-full px-3 py-2 rounded-lg text-sm" style="background: var(--bg-base); border: 1px solid var(--border); color: var(--text-primary)" />
         </div>
         <div>
           <label class="block text-xs mb-1" style="color: var(--text-secondary)">Slug</label>
-          <input v-model="form.slug" required class="w-full px-3 py-2 rounded-lg text-sm" style="background: var(--bg-base); border: 1px solid var(--border); color: var(--text-primary)" />
+          <input v-model="form.slug" required data-testid="post-slug" class="w-full px-3 py-2 rounded-lg text-sm" style="background: var(--bg-base); border: 1px solid var(--border); color: var(--text-primary)" />
         </div>
       </div>
       <div>
         <label class="block text-xs mb-1" style="color: var(--text-secondary)">摘要</label>
-        <input v-model="form.summary" class="w-full px-3 py-2 rounded-lg text-sm" style="background: var(--bg-base); border: 1px solid var(--border); color: var(--text-primary)" />
+        <input v-model="form.summary" data-testid="post-summary" class="w-full px-3 py-2 rounded-lg text-sm" style="background: var(--bg-base); border: 1px solid var(--border); color: var(--text-primary)" />
       </div>
       <div class="grid grid-cols-2 gap-4">
         <div>
           <label class="block text-xs mb-1" style="color: var(--text-secondary)">分类</label>
-          <input v-model="form.category" class="w-full px-3 py-2 rounded-lg text-sm" style="background: var(--bg-base); border: 1px solid var(--border); color: var(--text-primary)" />
+          <input v-model="form.category" data-testid="post-category" class="w-full px-3 py-2 rounded-lg text-sm" style="background: var(--bg-base); border: 1px solid var(--border); color: var(--text-primary)" />
         </div>
         <div>
           <label class="block text-xs mb-1" style="color: var(--text-secondary)">标签（逗号分隔）</label>
-          <input v-model="tagsInput" class="w-full px-3 py-2 rounded-lg text-sm" style="background: var(--bg-base); border: 1px solid var(--border); color: var(--text-primary)" />
+          <input v-model="tagsInput" data-testid="post-tags" class="w-full px-3 py-2 rounded-lg text-sm" style="background: var(--bg-base); border: 1px solid var(--border); color: var(--text-primary)" />
         </div>
       </div>
       <div>
@@ -33,12 +33,27 @@
         <MilkdownEditor v-model="form.content" />
       </div>
       <div class="flex items-center justify-between">
-        <label class="flex items-center gap-2 text-sm" style="color: var(--text-secondary)">
-          <input type="checkbox" v-model="form.published" /> 发布
-        </label>
+        <div class="flex items-center gap-5">
+          <label class="flex items-center gap-2 text-sm cursor-pointer" style="color: var(--text-secondary)">
+            <input type="checkbox" v-model="form.published" data-testid="post-published" /> 发布
+          </label>
+          <label
+            class="flex items-center gap-2 text-sm"
+            :class="form.published ? 'cursor-pointer' : 'opacity-50'"
+            :title="form.published ? '设为首页推荐文章' : '发布后才能设为推荐'"
+            style="color: var(--text-secondary)"
+          >
+            <input
+              type="checkbox"
+              v-model="form.featured"
+              :disabled="!form.published"
+              data-testid="post-featured"
+            /> 推荐
+          </label>
+        </div>
         <div class="flex gap-2">
           <button type="button" @click="$emit('cancel')" class="px-4 py-2 rounded-lg text-sm cursor-pointer" style="background: var(--bg-base); color: var(--text-secondary); border: 1px solid var(--border)">取消</button>
-          <button type="submit" :disabled="saving" class="px-4 py-2 rounded-lg text-sm font-medium border-none cursor-pointer" style="background: var(--accent-primary); color: #fff">
+          <button type="submit" :disabled="saving" data-testid="post-save" class="px-4 py-2 rounded-lg text-sm font-medium border-none cursor-pointer" style="background: var(--accent-primary); color: #fff">
             {{ saving ? "保存中..." : "保存" }}
           </button>
         </div>
@@ -50,11 +65,12 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue"
+import { ApiError, apiErrorMessage } from "@/api/client"
 import { useAdmin } from "@/composables/useAdmin"
 import MilkdownEditor from "./MilkdownEditor.vue"
 
 const props = defineProps<{
-  post?: { id: string; slug: string; title: string; summary: string; content: string; category: string; tags: string[]; published: boolean }
+  post?: { id: string; slug: string; title: string; summary: string; content: string; category: string; tags: string[]; published: boolean; featured?: boolean }
 }>()
 
 const emit = defineEmits<{ saved: []; cancel: [] }>()
@@ -70,13 +86,18 @@ const form = ref({
   category: props.post?.category ?? "",
   tags: props.post?.tags ?? [],
   published: props.post?.published ?? false,
+  featured: props.post?.featured ?? false,
 })
 const tagsInput = ref(form.value.tags.join(", "))
 const saving = ref(false)
 const saveError = ref("")
 
 watch(tagsInput, (val) => {
-  form.value.tags = val.split(",").map((s) => s.trim()).filter(Boolean)
+  form.value.tags = val.split(/[,，]/).map((s) => s.trim()).filter(Boolean)
+})
+
+watch(() => form.value.published, (published) => {
+  if (!published) form.value.featured = false
 })
 
 async function handleSave() {
@@ -90,7 +111,7 @@ async function handleSave() {
     }
     emit("saved")
   } catch (e: any) {
-    saveError.value = e.message || "保存失败"
+    saveError.value = e instanceof ApiError ? apiErrorMessage(e) : (e?.message || "保存失败")
   }
   saving.value = false
 }

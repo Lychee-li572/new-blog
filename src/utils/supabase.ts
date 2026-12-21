@@ -1,6 +1,21 @@
-import { createClient } from "@supabase/supabase-js"
+import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
+// 独立预览构建不注入 Supabase 凭据，客户端在首次使用前不会初始化。
+let client: SupabaseClient | undefined
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+function getClient(): SupabaseClient {
+  if (!client) {
+    const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string) || "https://placeholder.invalid"
+    const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string) || "placeholder-anon-key"
+    client = createClient(supabaseUrl, supabaseAnonKey)
+  }
+  return client
+}
+
+export const supabase = new Proxy({} as SupabaseClient, {
+  get(_target, prop) {
+    const instance = getClient()
+    const value = Reflect.get(instance, prop, instance)
+    return typeof value === "function" ? value.bind(instance) : value
+  },
+})

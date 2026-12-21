@@ -1,5 +1,16 @@
 {
   "rewrites": [
-    { "source": "/((?!api/|games/|toolbox-assets/).*)", "destination": "/index.html" }
-  ]
+    {
+      "source": "/((?!api/|games/|toolbox-assets/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "functions": {
+    "api/**/*.ts": {
+      "regions": [
+        "hkg1"
+      ],
+      "maxDuration": 30
+    }
+  }
 }

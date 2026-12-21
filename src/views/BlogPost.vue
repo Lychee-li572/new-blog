@@ -1,6 +1,8 @@
 <template>
-  <div v-if="loading" class="text-center py-20" style="color: var(--text-secondary)">加载中...</div>
-  <article v-else-if="post" class="max-w-[1100px] mx-auto px-6 py-16">
+  <div v-if="loading || detailLoading" class="text-center py-20" style="color: var(--text-secondary)">加载中...</div>
+  <div v-else-if="loadError" class="text-center py-20" style="color: var(--text-secondary)">文章加载失败，请稍后重试</div>
+  <div v-else-if="notFound || !post" class="text-center py-20" style="color: var(--text-secondary)">文章不存在</div>
+  <article v-else class="max-w-[1100px] mx-auto px-6 py-16">
     <router-link
       to="/blog"
       class="inline-block mb-6 text-sm no-underline transition-colors"
@@ -32,12 +34,12 @@
 
     <BlogComment :theme="theme" />
   </article>
-  <div v-else class="text-center py-20" style="color: var(--text-secondary)">文章不存在</div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from "vue"
+import { computed, onMounted, ref, watch } from "vue"
 import { useRoute } from "vue-router"
+import { isApiMode } from "@/api/config"
 import { usePosts } from "@/composables/usePosts"
 import { useTheme } from "@/composables/useTheme"
 import { extractTOC } from "@/utils/markdown"
@@ -45,10 +47,39 @@ import TOC from "@/components/TOC.vue"
 import BlogComment from "@/components/BlogComment.vue"
 
 const route = useRoute()
-const { posts, loading, loadPosts } = usePosts()
+const { posts, loading, loadPosts, loadPost } = usePosts()
 const { theme } = useTheme()
-onMounted(() => loadPosts())
+const detailLoading = ref(false)
+const loadError = ref(false)
+const notFound = ref(false)
 
-const post = computed(() => posts.value.find((p) => p.slug === route.params.slug))
+async function loadArticle() {
+  loadError.value = false
+  notFound.value = false
+  const slug = String(route.params.slug ?? "")
+  await loadPosts()
+  if (!slug) {
+    notFound.value = true
+    return
+  }
+  if (!isApiMode()) {
+    notFound.value = !posts.value.some((p) => p.slug === slug)
+    return
+  }
+  detailLoading.value = true
+  try {
+    const found = await loadPost(slug)
+    if (!found) notFound.value = true
+  } catch {
+    loadError.value = true
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+onMounted(loadArticle)
+watch(() => route.params.slug, loadArticle)
+
+const post = computed(() => posts.value.find((p) => p.slug === String(route.params.slug ?? "")))
 const toc = computed(() => (post.value ? extractTOC(post.value.raw) : []))
 </script>

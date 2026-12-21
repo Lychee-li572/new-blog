@@ -35,7 +35,8 @@
           />
         </div>
 
-        <p v-if="error" class="text-sm" style="color: #ef4444">{{ error }}</p>
+        <p v-if="notice" class="text-sm" role="status" style="color: var(--text-secondary)">{{ notice }}</p>
+        <p v-if="error" class="text-sm" role="alert" style="color: #ef4444">{{ error }}</p>
 
         <button
           type="submit"
@@ -55,6 +56,8 @@ import { ref } from "vue"
 import { useRouter } from "vue-router"
 import { useAdmin } from "@/composables/useAdmin"
 
+defineProps<{ notice?: string }>()
+
 const router = useRouter()
 const { login } = useAdmin()
 
@@ -66,12 +69,12 @@ const loading = ref(false)
 async function handleLogin() {
   loading.value = true
   error.value = ""
-  const ok = await login(email.value, password.value)
+  const result = await login(email.value, password.value)
   loading.value = false
-  if (ok) {
+  if (result.ok) {
     router.push("/admin")
   } else {
-    error.value = "登录失败，请检查邮箱和密码"
+    error.value = result.message || "登录失败，请检查邮箱和密码"
   }
 }
 </script>

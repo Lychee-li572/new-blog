@@ -13,7 +13,7 @@
     <div v-else-if="posts.length === 0" class="text-center py-10" style="color: var(--text-secondary)">暂无文章</div>
 
     <div v-else class="space-y-3">
-      <div v-for="post in posts" :key="post.id" class="card flex items-center justify-between" style="padding: 16px 20px">
+      <div v-for="post in posts" :key="post.id" data-testid="admin-post-row" class="card flex items-center justify-between" style="padding: 16px 20px">
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2 mb-1">
             <span class="inline-block w-2 h-2 rounded-full" :style="{ background: post.published ? '#22c55e' : '#eab308' }" />
