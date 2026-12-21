@@ -46,6 +46,8 @@ class PgSocket extends Duplex {
         // the server turns Nagle/delayed-ACK handshake exchanges into ~9s+.
         const socket = new Socket()
         socket.setNoDelay(true)
+        socket.on("connect", () => console.error("[db_socket_connect]", host))
+        socket.on("error", (error: Error) => console.error("[db_socket_error]", error.message))
         socket.connect({ host, port: 22 })
         this.ssh.connect({
           sock: socket, host, username: "blogauth", privateKey, readyTimeout: 15000,
