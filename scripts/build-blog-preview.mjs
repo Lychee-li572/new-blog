@@ -10,11 +10,6 @@ const web = mkdtempSync(join(tmpdir(), "new-blog-web-"))
 
 const readConfig = name => JSON.parse(readFileSync(join(root, name), "utf8"))
 const writeConfig = (name, value) => writeFileSync(join(stage, name), JSON.stringify(value, null, 2))
-const dependencies = readConfig("package.json").dependencies
-const pg = dependencies.pg
-const ssh2 = dependencies.ssh2
-const blob = dependencies["@vercel/blob"]
-const runtime = readConfig("vercel.json").functions["api/**/*.ts"]
 
 function readEnvValues(file) {
   try {
@@ -40,13 +35,7 @@ function walk(dir) {
 }
 
 try {
-  // 1. 编译 Vercel Functions（api/ 与 server/）
-  execFileSync(process.execPath, [
-    join(root, "node_modules/typescript/bin/tsc"), "-p", "tsconfig.server.json",
-    "--noEmit", "false", "--outDir", stage,
-  ], { cwd: root, stdio: "inherit" })
-
-  // 2. 在独立目录构建前端，不复制 .env.local，避免 Supabase 凭据进入产物
+  // 静态前端构建，不复制 .env.local，避免本机 Supabase 凭据进入产物
   for (const name of ["index.html", "src", "public", "package.json", "tsconfig.json", "vite.config.ts"]) {
     cpSync(join(root, name), join(web, name), { recursive: true })
   }
@@ -62,7 +51,7 @@ try {
     "--outDir", join(stage, "dist"), "--emptyOutDir",
   ], { cwd: web, env, stdio: "inherit" })
 
-  // 3. 确认构建产物不含本机真实 Supabase 凭据
+  // 确认构建产物不含本机真实 Supabase 凭据
   const localEnv = readEnvValues(".env.local")
   const secrets = [localEnv.VITE_SUPABASE_URL, localEnv.VITE_SUPABASE_ANON_KEY]
     .filter(value => typeof value === "string" && value.length >= 12)
@@ -73,20 +62,19 @@ try {
     }
   }
 
-  // 4. 生成独立部署配置：静态前端 + HKG 函数 + SPA 回退
+  // 静态前端通过 Vercel Edge 重写到自有服务器 API；预览域名由后端选择 blog_preview
   mkdirSync(join(stage, "dist"), { recursive: true })
   writeConfig("package.json", {
     private: true,
     engines: { node: "24.x" },
     scripts: { build: "node -e \"require('fs').accessSync('dist/index.html')\"" },
-    dependencies: { pg, ssh2, "@vercel/blob": blob },
   })
   writeConfig("vercel.json", {
     framework: null,
     buildCommand: "npm run build",
     outputDirectory: "dist",
-    functions: { "api/**/*.js": runtime },
     rewrites: [
+      { source: "/api/:path*", destination: "https://1.15.238.15/api/:path*" },
       { source: "/((?!api/|games/|toolbox-assets/).*)", destination: "/index.html" },
     ],
     headers: [{

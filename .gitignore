@@ -9,3 +9,4 @@ dist/
 src/data/photos.json
 
 .worktrees/
+dist-api/

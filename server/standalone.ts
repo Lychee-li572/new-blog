@@ -120,6 +120,10 @@ async function dispatch(req: IncomingMessage, res: ServerResponse, prod: Record<
       if (bodyFailed) throw new Error("invalid_json")
       return bodyValue
     },
+    set(value: unknown) {
+      bodyFailed = false
+      bodyValue = value
+    },
   })
 
   let finished = false

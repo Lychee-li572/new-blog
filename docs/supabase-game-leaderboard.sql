@@ -101,12 +101,12 @@ begin
     select v_username, p_score
   ),
   ranked as (
-    select als.username, als.score,
-           row_number() over (order by als.score desc, als.username asc) as rn
-    from all_scores als
+    select username, score,
+           row_number() over (order by score desc, username asc) as rn
+    from all_scores
   ),
   top3 as (
-    select r.rn, r.username, r.score from ranked r where r.rn <= 3
+    select rn, username, score from ranked where rn <= 3
   )
   update public.game_leaderboard gl
   set username = t.username, score = t.score

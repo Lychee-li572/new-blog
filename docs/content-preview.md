@@ -1,5 +1,8 @@
 > 后续已完成游戏排行榜、图片存储和生产数据库切换，当前生产已使用服务器 PostgreSQL；完整状态见[生产数据库与存储切换记录](production-migration.md)。
 
+> 本文是内容预览阶段的历史记录；其中“生产仍使用 Supabase”等描述已过时。当前生产已使用自有服务器 PostgreSQL，完整状态见[生产数据库与存储切换记录](production-migration.md)。
+
+
 # 文章迁移与预览接口
 
 生产前端和管理后台仍使用 Supabase。完整前端与后台接入新接口的预览说明见[博客前端与管理后台接口接入](frontend-preview.md)。
