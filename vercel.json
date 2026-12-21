@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/server-probe",
+      "destination": "http://1.15.238.15/"
+    },
+    {
       "source": "/((?!api/|games/|toolbox-assets/).*)",
       "destination": "/index.html"
     }
