@@ -59,7 +59,8 @@ export function handler(action: "login" | "logout" | "session", connect = databa
         return fail(401, "unauthorized")
       }
       return res.status(200).json({ user })
-    } catch {
+    } catch (error) {
+      console.error("[auth]", action, error instanceof Error ? error.message : "unknown")
       return fail(503, "service_unavailable")
     }
   }
